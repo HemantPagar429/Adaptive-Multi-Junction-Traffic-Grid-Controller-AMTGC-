@@ -76,16 +76,74 @@ The script creates/maps the `work` library, compiles the RTL and testbench in de
 You can also run the steps manually:
 
 ```tcl
-vlib work
-vmap work work
-vlog rtl/generic_timer.v
-vlog rtl/ped_arbiter.v
-vlog rtl/junction_controller.v
-vlog rtl/amtgc_top.v
-vlog tb/amtgc_tb.v
-vsim -voptargs=+acc work.amtgc_tb
-add wave -r sim:/amtgc_tb/*
-run -all
+add wave -divider "CLOCK AND RESET"
+add wave sim:/amtgc_tb/clk
+add wave sim:/amtgc_tb/rst
+
+add wave -divider "EMERGENCY OVERRIDE"
+add wave sim:/amtgc_tb/emergency_override
+
+add wave -divider "JUNCTION A FSM AND LIGHTS"
+add wave -radix unsigned sim:/amtgc_tb/state_a
+add wave sim:/amtgc_tb/ns_g_a
+add wave sim:/amtgc_tb/ns_y_a
+add wave sim:/amtgc_tb/ns_r_a
+add wave sim:/amtgc_tb/ew_g_a
+add wave sim:/amtgc_tb/ew_y_a
+add wave sim:/amtgc_tb/ew_r_a
+
+add wave -divider "JUNCTION B FSM AND LIGHTS"
+add wave -radix unsigned sim:/amtgc_tb/state_b
+add wave sim:/amtgc_tb/ns_g_b
+add wave sim:/amtgc_tb/ns_y_b
+add wave sim:/amtgc_tb/ns_r_b
+add wave sim:/amtgc_tb/ew_g_b
+add wave sim:/amtgc_tb/ew_y_b
+add wave sim:/amtgc_tb/ew_r_b
+
+add wave -divider "GREEN WAVE COORDINATION"
+add wave sim:/amtgc_tb/ns_green_start_a
+add wave sim:/amtgc_tb/ns_green_start_b
+add wave sim:/amtgc_tb/wave_waiting_b
+add wave sim:/amtgc_tb/wave_permit_b
+add wave sim:/amtgc_tb/wave_timer_done
+
+add wave -divider "PEDESTRIAN ARBITRATION"
+add wave sim:/amtgc_tb/ped_button_a
+add wave sim:/amtgc_tb/ped_button_b
+add wave sim:/amtgc_tb/ped_req_a
+add wave sim:/amtgc_tb/ped_req_b
+add wave sim:/amtgc_tb/ped_grant_a
+add wave sim:/amtgc_tb/ped_grant_b
+add wave sim:/amtgc_tb/ped_walk_a
+add wave sim:/amtgc_tb/ped_walk_b
+
+add wave -divider "PEDESTRIAN COMPLETION"
+add wave sim:/amtgc_tb/ped_done_a
+add wave sim:/amtgc_tb/ped_done_b
+
+add wave -divider "TRAFFIC DENSITY"
+add wave -radix unsigned sim:/amtgc_tb/traffic_density_a
+add wave -radix unsigned sim:/amtgc_tb/traffic_density_b
+add wave -radix unsigned sim:/amtgc_tb/sampled_density_a
+add wave -radix unsigned sim:/amtgc_tb/sampled_density_b
+
+add wave -divider "ADAPTIVE GREEN TIME"
+add wave -radix unsigned sim:/amtgc_tb/adaptive_green_time_a
+add wave -radix unsigned sim:/amtgc_tb/adaptive_green_time_b
+
+add wave -divider "VERIFICATION COUNTERS"
+add wave -radix unsigned sim:/amtgc_tb/errors
+add wave -radix unsigned sim:/amtgc_tb/service_count_a
+add wave -radix unsigned sim:/amtgc_tb/service_count_b
+add wave -radix unsigned sim:/amtgc_tb/wave_pairs
+add wave -radix unsigned sim:/amtgc_tb/emergency_checks
+add wave -radix unsigned sim:/amtgc_tb/density_pairs
+add wave -radix unsigned sim:/amtgc_tb/random_cycles_done
+
+configure wave -namecolwidth 220
+configure wave -valuecolwidth 100
+configure wave -timelineunits ns
 ```
 
 ## Verification evidence
