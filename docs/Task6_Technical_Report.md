@@ -4,7 +4,7 @@
 
 ## Abstract
 
-The Adaptive Multi-Junction Traffic Grid Controller (AMTGC) is a Verilog HDL design for coordinating two adjacent traffic junctions. Each junction controls north-south and east-west vehicle phases. The design includes traffic-density-based green-time adjustment, green-wave coordination between the junctions, shared round-robin pedestrian arbitration, and emergency all-red control. A unified self-checking testbench verifies the integrated design in ModelSim. The supplied transcript records successful completion of the self-checking tests.
+The Adaptive Multi-Junction Traffic Grid Controller (AMTGC) is a Verilog HDL design for coordinating two adjacent traffic junctions. Each junction controls north-south and east-west vehicle phases. The design includes traffic-density-based green-time adjustment, green-wave coordination between the junctions, shared round-robin pedestrian arbitration, and emergency all-red control. A unified self-checking testbench is provided for the integrated design. A dedicated arbitration test has been added; fresh ModelSim verification is pending.
 
 ## 1. Introduction
 
@@ -68,25 +68,19 @@ The supplied file `tb/amtgc_tb.v` is a unified self-checking integration testben
 
 The testbench checks traffic-light mutual exclusion, pedestrian safety conditions, green-wave offset, density-dependent timing, pedestrian request fairness, emergency behavior, reset during operation, and randomized traffic/request stimulus.
 
-## 7. Simulation results recorded in the supplied transcript
+## 7. Verification status and fairness correction
 
-The existing ModelSim transcript in the project archive reports:
+The original evaluation identified a fixed A-first integration assertion and
+missing evidence. The arbiter updates priority after each granted request is
+withdrawn. In a fully drained pair, two completions may restore the starting
+priority; requiring alternate first winners in consecutive fully drained pairs
+would be incorrect. The revised integration scoreboard tracks the completion
+policy and checks one service per junction in all 101 batches. The new isolated
+arbiter test explicitly exercises 101 alternating contention decisions.
 
-| Verification item | Recorded result |
-|---|---:|
-| Density/green-wave combinations | 6 completed |
-| Measured green-wave pairs | 79 |
-| Emergency checks | 17 |
-| Pedestrian fairness batches | 101 |
-| Expected services represented by fairness batches | 202 |
-| Total pedestrian services reported | Junction A: 121; Junction B: 125 |
-| Randomized cycles | 500 |
-| Final self-checking result | `ALL SELF-CHECKING TESTS PASSED.` |
-| Simulation finish time | 48286 ns |
-
-The transcript includes PASS messages for density pairs `(0,0)`, `(2,2)`, `(7,7)`, `(0,7)`, `(6,1)`, and `(3,5)`, each reporting a four-cycle wave offset. It also reports emergency checks from Junction A states 0 through 6, reset during active traffic operation, and the maximum-density 20-cycle green limit.
-
-These values are transcribed from the supplied ModelSim transcript. The project packaging process did not rerun ModelSim, so this report does not claim a new simulation run.
+Fresh ModelSim transcript and waveform captures are pending. No PASS statistics
+from a previous run are represented as results for the revised source.
+See `verification_coverage.md`, `bug_log.md`, and `assumptions.md`.
 
 ## 8. Simulation procedure
 
@@ -96,7 +90,7 @@ From the repository root in ModelSim, run:
 do sim/run_sim.do
 ```
 
-The script creates the `work` library, compiles the four RTL modules and the integration testbench, launches `work.amtgc_tb`, adds key signals to the Wave window, and runs the simulation to completion.
+The script compiles the RTL and both testbenches, executes the unit test and integrated test, saves a transcript and WLF, and loads key wave signals in GUI mode. Icarus simulation is available separately using `bash sim/run_iverilog.sh`.
 
 ## 9. Challenges and design considerations
 
@@ -110,13 +104,20 @@ The script creates the `work` library, compiles the four RTL modules and the int
 
 - The current design accepts traffic density as a 3-bit input. Sensor interfaces and density-estimation logic are not part of this RTL package.
 - The current evidence is simulation-based. FPGA implementation, timing closure, hardware-in-the-loop testing, and field validation are not included in the supplied project archive.
-- Additional unit-level testbenches could be added for the timer, arbiter, and individual junction controller. The supplied project contains one unified integration testbench.
+- An arbiter unit test is included. Additional unit-level timer and junction-controller tests could be added.
 - Further work could include configurable phase plans, additional junctions, vehicle/pedestrian priority policies, and FPGA resource/timing analysis.
 
 ## 11. Conclusion
 
-The supplied AMTGC RTL integrates two traffic junction controllers with adaptive green timing, green-wave coordination, pedestrian round-robin arbitration, and emergency override. The provided self-checking integration testbench and ModelSim transcript record successful completion of the tested scenarios, including six density pairs, pedestrian fairness batches, emergency checks, and 500 randomized cycles. The result is a documented RTL simulation project suitable for repository-based review, subject to the stated simulation-only scope and limitations.
+The unchanged AMTGC RTL integrates adaptive traffic phases, shared pedestrian
+arbitration, green-wave timing and emergency override. The revised testbench and
+scripts address the evaluation findings at source level; final acceptance is
+conditional on fresh successful simulation, waveforms and personal deliverables.
 
-## 12. Evidence source note
+## 12. Evidence and repository
 
-This report is based on the supplied Verilog RTL, integration testbench, waveform command file, and ModelSim transcript. No separate original Task 6 report or assignment rubric was included in the inspected project archive.
+Repository: https://github.com/HemantPagar429/Adaptive-Multi-Junction-Traffic-Grid-Controller-AMTGC-
+
+The architecture document is explicitly an as-built reconstruction.
+Fresh ModelSim evidence, original planning provenance, signed attestation and
+6-10 minute student demo must be supplied before resubmission.

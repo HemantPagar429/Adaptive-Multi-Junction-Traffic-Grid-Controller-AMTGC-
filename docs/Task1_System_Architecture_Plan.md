@@ -1,4 +1,6 @@
-# Task 1: System Architecture Plan
+# Task 1: System Architecture Plan (as-built reconstruction)
+
+**Provenance:** Reconstructed from implemented RTL, not an original dated pre-RTL submission. Add the original dated planning artifact separately if available.
 
 ## 1. Project title
 
@@ -114,7 +116,7 @@ The supplied unified testbench is used to check:
 - Reset during active operation.
 - Randomized stimulus over 500 clock cycles.
 
-The exact test evidence and reported results are documented in `Task6_Technical_Report.md` and the supplied ModelSim transcript.
+The exact test evidence and reported results are documented in `Task6_Technical_Report.md` ; fresh revised-run ModelSim evidence is pending.
 
 ## 10. Design assumptions and boundaries
 

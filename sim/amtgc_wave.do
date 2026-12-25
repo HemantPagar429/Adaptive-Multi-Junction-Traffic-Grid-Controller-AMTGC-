@@ -1,22 +1,3 @@
-# AMTGC ModelSim compile, simulate, and waveform setup script.
-# Run this script from the AMTGC-Verilog-Project root directory:
-#   do sim/run_sim.do
-
-transcript on
-if {[file exists work]} {
-    vdel -lib work -all
-}
-vlib work
-vmap work work
-
-vlog -work work rtl/generic_timer.v
-vlog -work work rtl/ped_arbiter.v
-vlog -work work rtl/junction_controller.v
-vlog -work work rtl/amtgc_top.v
-vlog -work work tb/amtgc_tb.v
-
-vsim -voptargs=+acc work.amtgc_tb
-
 add wave -divider "CLOCK AND RESET"
 add wave sim:/amtgc_tb/clk
 add wave sim:/amtgc_tb/rst
@@ -74,4 +55,7 @@ add wave -radix unsigned sim:/amtgc_tb/random_cycles_done
 configure wave -namecolwidth 250
 configure wave -valuecolwidth 100
 configure wave -timelineunits ns
-run -all
+add wave -divider "FAIRNESS SCOREBOARD"
+add wave sim:/amtgc_tb/reference_priority_a
+add wave -radix decimal sim:/amtgc_tb/batch_expected_first
+add wave -radix decimal sim:/amtgc_tb/fairness_batches_passed

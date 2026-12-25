@@ -1,25 +1,18 @@
 # Adaptive Multi-Junction Traffic Grid Controller (AMTGC)
 
-A Verilog HDL project that models two coordinated four-way traffic junctions. The design combines adaptive green-time control, green-wave coordination, pedestrian request arbitration, and emergency override. The RTL is verified with a self-checking integration testbench in ModelSim.
+A Verilog HDL project that models two coordinated four-way traffic junctions. The design combines adaptive green-time control, green-wave coordination, pedestrian request arbitration, and emergency override. The RTL includes a self-checking integration testbench for ModelSim; verification of this revision is pending fresh evidence.
+
+**Repository:** https://github.com/HemantPagar429/Adaptive-Multi-Junction-Traffic-Grid-Controller-AMTGC-
 
 ## Repository structure
 
-```text
-AMTGC-Verilog-Project/
-├── README.md
-├── docs/
-│   ├── Task1_System_Architecture_Plan.md
-│   └── Task6_Technical_Report.md
-├── rtl/
-│   ├── generic_timer.v
-│   ├── ped_arbiter.v
-│   ├── junction_controller.v
-│   └── amtgc_top.v
-├── tb/
-│   └── amtgc_tb.v
-└── sim/
-    └── run_sim.do
-```
+- `rtl/` - four original RTL modules
+- `tb/` - integrated scoreboard and dedicated round-robin test
+- `sim/` - ModelSim and Icarus Verilog run scripts
+- `docs/` - architecture, technical report, bug log, assumptions and checklist
+- `logs/` and `waveforms/` - fresh simulation evidence output locations
+- `video/` - demonstration guide and link status
+- `report.pdf` - revised technical report
 
 ## Main features
 
@@ -60,105 +53,43 @@ The testbench configuration in the supplied source uses:
 
 These are testbench parameter values, not universal operating requirements. The top-level RTL has its own default parameter values, which can be overridden at instantiation.
 
-## Run in ModelSim
+## Run in ModelSim / Questa
 
-1. Extract or clone this repository.
-2. Open ModelSim.
-3. Change the working directory to the repository root (`AMTGC-Verilog-Project`).
-4. Run:
+From the repository root, in the ModelSim Transcript console:
 
 ```tcl
 do sim/run_sim.do
 ```
 
-The script creates/maps the `work` library, compiles the RTL and testbench in dependency order, starts `amtgc_tb`, adds key signals to the Wave window, and runs the simulation to completion.
+For batch execution from a system shell: `vsim -c -do sim/run_sim.do`.
+The script compiles both testbenches, runs the arbiter unit test and the integrated
+system test, writes `logs/modelsim_transcript.txt` and records `waveforms/amtgc.wlf`.
+In GUI mode, the Wave window remains open for screenshot capture.
 
-You can also run the steps manually:
+## Alternative reproducible simulation
 
-```tcl
-add wave -divider "CLOCK AND RESET"
-add wave sim:/amtgc_tb/clk
-add wave sim:/amtgc_tb/rst
+With Icarus Verilog installed, run `bash sim/run_iverilog.sh` from the root.
+The script writes a transcript and VCD. The GitHub Actions workflow attempts this
+same run and uploads its outputs as artifacts. This is not a ModelSim transcript.
 
-add wave -divider "EMERGENCY OVERRIDE"
-add wave sim:/amtgc_tb/emergency_override
+## Fairness correction
 
-add wave -divider "JUNCTION A FSM AND LIGHTS"
-add wave -radix unsigned sim:/amtgc_tb/state_a
-add wave sim:/amtgc_tb/ns_g_a
-add wave sim:/amtgc_tb/ns_y_a
-add wave sim:/amtgc_tb/ns_r_a
-add wave sim:/amtgc_tb/ew_g_a
-add wave sim:/amtgc_tb/ew_y_a
-add wave sim:/amtgc_tb/ew_r_a
-
-add wave -divider "JUNCTION B FSM AND LIGHTS"
-add wave -radix unsigned sim:/amtgc_tb/state_b
-add wave sim:/amtgc_tb/ns_g_b
-add wave sim:/amtgc_tb/ns_y_b
-add wave sim:/amtgc_tb/ns_r_b
-add wave sim:/amtgc_tb/ew_g_b
-add wave sim:/amtgc_tb/ew_y_b
-add wave sim:/amtgc_tb/ew_r_b
-
-add wave -divider "GREEN WAVE COORDINATION"
-add wave sim:/amtgc_tb/ns_green_start_a
-add wave sim:/amtgc_tb/ns_green_start_b
-add wave sim:/amtgc_tb/wave_waiting_b
-add wave sim:/amtgc_tb/wave_permit_b
-add wave sim:/amtgc_tb/wave_timer_done
-
-add wave -divider "PEDESTRIAN ARBITRATION"
-add wave sim:/amtgc_tb/ped_button_a
-add wave sim:/amtgc_tb/ped_button_b
-add wave sim:/amtgc_tb/ped_req_a
-add wave sim:/amtgc_tb/ped_req_b
-add wave sim:/amtgc_tb/ped_grant_a
-add wave sim:/amtgc_tb/ped_grant_b
-add wave sim:/amtgc_tb/ped_walk_a
-add wave sim:/amtgc_tb/ped_walk_b
-
-add wave -divider "PEDESTRIAN COMPLETION"
-add wave sim:/amtgc_tb/ped_done_a
-add wave sim:/amtgc_tb/ped_done_b
-
-add wave -divider "TRAFFIC DENSITY"
-add wave -radix unsigned sim:/amtgc_tb/traffic_density_a
-add wave -radix unsigned sim:/amtgc_tb/traffic_density_b
-add wave -radix unsigned sim:/amtgc_tb/sampled_density_a
-add wave -radix unsigned sim:/amtgc_tb/sampled_density_b
-
-add wave -divider "ADAPTIVE GREEN TIME"
-add wave -radix unsigned sim:/amtgc_tb/adaptive_green_time_a
-add wave -radix unsigned sim:/amtgc_tb/adaptive_green_time_b
-
-add wave -divider "VERIFICATION COUNTERS"
-add wave -radix unsigned sim:/amtgc_tb/errors
-add wave -radix unsigned sim:/amtgc_tb/service_count_a
-add wave -radix unsigned sim:/amtgc_tb/service_count_b
-add wave -radix unsigned sim:/amtgc_tb/wave_pairs
-add wave -radix unsigned sim:/amtgc_tb/emergency_checks
-add wave -radix unsigned sim:/amtgc_tb/density_pairs
-add wave -radix unsigned sim:/amtgc_tb/random_cycles_done
-
-configure wave -namecolwidth 220
-configure wave -valuecolwidth 100
-configure wave -timelineunits ns
-```
+The arbiter rotates priority after a granted request is withdrawn. After **both**
+requests in a batch complete, priority can return to the original winner. An
+alternating batch index is therefore not a correct oracle. The integration test
+uses an independent completion-based priority scoreboard and checks exactly one
+service per junction, in the expected order, for each of 101 drained batches.
+The dedicated arbiter test checks 101 alternating contention decisions by
+withdrawing and reasserting only the winner while the other request stays active.
 
 ## Verification evidence
 
-The ModelSim transcript supplied with the project records the following results for the tested build:
-
-- Six traffic-density pairs completed with the expected four-cycle green-wave offset.
-- 79 measured green-wave pairs were reported in the summary.
-- 17 emergency checks were reported.
-- 101 simultaneous pedestrian-request fairness batches were completed, representing 202 expected junction services.
-- The summary recorded 121 pedestrian services for Junction A and 125 for Junction B.
-- 500 randomized cycles completed.
-- The transcript ended with `ALL SELF-CHECKING TESTS PASSED.` and `$finish` at 48286 ns.
-
-These are results recorded in the provided ModelSim transcript. They are not a claim that this repository was re-simulated during packaging. Refer to the original simulation transcript and waveform captures when submitting verification evidence.
+The revised tests are not yet certified by a fresh ModelSim transcript or
+screenshots. Prior reported counts are historical, not proof of this revision.
+See [verification coverage](docs/verification_coverage.md), [logs](logs/README.md)
+and [waveform instructions](waveforms/README.md). The test must report both the arbiter
+PASS and integration PASS with no failures. The original dated planning artifact,
+personal attestation and student demo link must be supplied by the student.
 
 ## FSM state encoding used by the integration testbench
 
@@ -172,6 +103,7 @@ These are results recorded in the provided ModelSim transcript. They are not a c
 | 5 | EW yellow |
 | 6 | Pedestrian service |
 | 7 | Emergency red |
+| 8 | Wait for green-wave permit |
 
 The state encoding above is taken from the supplied integration testbench constants.
 
@@ -180,7 +112,7 @@ The state encoding above is taken from the supplied integration testbench consta
 - This repository contains a digital RTL simulation project. It does not by itself demonstrate deployment on a physical FPGA, traffic-light hardware, or a live road network.
 - Traffic density is supplied as a 3-bit digital input. A real deployment would need a sensor/interface subsystem to generate and validate this input.
 - Timing values are simulation parameters and would require engineering validation for a real traffic installation.
-- The supplied project archive contains a unified integration testbench, not separate unit testbenches for every RTL module.
+- The repository includes an integrated testbench and an arbiter unit test; the timer and controller do not yet have separate unit tests.
 
 ## Tools
 

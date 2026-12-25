@@ -1,0 +1,16 @@
+name: RTL verification
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: bash sim/run_iverilog.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rtl-verification-evidence
+          path: |
+            logs/iverilog_transcript.txt
+            waveforms/amtgc.vcd
