@@ -169,22 +169,35 @@ module amtgc_tb;
         end
     end
 
-    // Count pedestrian service starts and capture order during each paired request.
-    always @(posedge ped_walk_a) begin
-        service_count_a = service_count_a + 1;
-        if (batch_active) begin
-            if (batch_seen == 0) batch_first = 0;
-            else if (batch_seen == 1) batch_second = 0;
-            batch_seen = batch_seen + 1;
-        end
-    end
-
-    always @(posedge ped_walk_b) begin
-        service_count_b = service_count_b + 1;
-        if (batch_active) begin
-            if (batch_seen == 0) batch_first = 1;
-            else if (batch_seen == 1) batch_second = 1;
-            batch_seen = batch_seen + 1;
+    // Count stable, clock-sampled walk transitions. The combinational
+    // Moore decoder may toggle transiently within a simulation time step;
+    // raw posedge ped_walk monitors can double-count a single service.
+    reg walk_a_previous = 1'b0;
+    reg walk_b_previous = 1'b0;
+    always @(posedge clk) begin
+        #2;
+        if (rst) begin
+            walk_a_previous = 1'b0;
+            walk_b_previous = 1'b0;
+        end else begin
+            if (ped_walk_a && !walk_a_previous) begin
+                service_count_a = service_count_a + 1;
+                if (batch_active) begin
+                    if (batch_seen == 0) batch_first = 0;
+                    else if (batch_seen == 1) batch_second = 0;
+                    batch_seen = batch_seen + 1;
+                end
+            end
+            if (ped_walk_b && !walk_b_previous) begin
+                service_count_b = service_count_b + 1;
+                if (batch_active) begin
+                    if (batch_seen == 0) batch_first = 1;
+                    else if (batch_seen == 1) batch_second = 1;
+                    batch_seen = batch_seen + 1;
+                end
+            end
+            walk_a_previous = ped_walk_a;
+            walk_b_previous = ped_walk_b;
         end
     end
 
